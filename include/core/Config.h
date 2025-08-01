@@ -20,6 +20,8 @@ namespace TF2Overlay {
         // Module names
         constexpr const char* STEAM_OVERLAY_DLL = "gameoverlayrenderer64.dll";
         constexpr const char* OBS_HOOK_DLL = "graphics-hook64.dll";
+        constexpr const char* OBS_HOOK_DLL_NAME = "graphics-hook64.dll";
+        constexpr const char* OVERLAY_DLL_NAME = "gameoverlayrenderer64.dll";
 
         // File paths
         constexpr const char* LOG_FILE_PATH = "C:\\temp\\tf2_steam_overlay.log";
@@ -30,6 +32,7 @@ namespace TF2Overlay {
         constexpr DWORD RETRY_DELAY_MS = 500;
         constexpr int MAX_RETRY_ATTEMPTS = 10;
         constexpr int FRAME_LOG_INTERVAL = 300;
+        constexpr int LOG_FRAME_INTERVAL = 300;
 
         // Input configuration
         constexpr DWORD OVERLAY_TOGGLE_KEY = VK_F1;
@@ -52,13 +55,18 @@ namespace TF2Overlay {
         // Steam overlay patterns (to be determined via Ghidra analysis)
         constexpr const char* PRESENT_STORAGE_PRIMARY = "48 8B 05 ? ? ? ? 48 85 C0 74 ? FF D0";
         constexpr const char* PRESENT_STORAGE_FALLBACK = "FF 15 ? ? ? ? 89 44 24 ? 85 C0";
+        constexpr const char* PRESENT_STORAGE = "48 8B 05 ? ? ? ? 48 85 C0 74 ? FF D0";
+        constexpr const char* PRESENT_STORAGE_ALT1 = "FF 15 ? ? ? ? 89 44 24 ? 85 C0";
         
         constexpr const char* RESET_STORAGE_PRIMARY = "48 8B 05 ? ? ? ? 48 85 C0 74 ? FF D0";
         constexpr const char* RESET_STORAGE_FALLBACK = "FF 15 ? ? ? ? 89 44 24 ? 85 C0";
+        constexpr const char* RESET_STORAGE = "48 8B 05 ? ? ? ? 48 85 C0 74 ? FF D0";
+        constexpr const char* RESET_STORAGE_ALT1 = "FF 15 ? ? ? ? 89 44 24 ? 85 C0";
         
         // OBS patterns
         constexpr const char* OBS_REAL_PRESENT_PRIMARY = "48 89 5C 24 ? 57 48 83 EC ? 48 8B DA";
         constexpr const char* OBS_REAL_PRESENT_FALLBACK = "48 8B 05 ? ? ? ? 48 85 C0 75 ?";
+        constexpr const char* OBS_REAL_PRESENT = "48 89 5C 24 ? 57 48 83 EC ? 48 8B DA";
         
         // Steam overlay hook installation patterns
         constexpr const char* HOOK_INSTALL_POINT = "48 89 05 ? ? ? ? 48 85 C0";

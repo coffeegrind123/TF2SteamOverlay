@@ -10,6 +10,11 @@
 
 #include <cstdarg>
 
+// Prevent Windows.h macros from conflicting with our enum
+#ifdef ERROR
+#undef ERROR
+#endif
+
 namespace TF2Overlay {
     namespace Logging {
         /**
