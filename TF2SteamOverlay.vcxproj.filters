@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="Source Files\Core">
+      <UniqueIdentifier>{A1B2C3D4-E5F6-4321-9876-FEDCBA987654}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Hooks">
+      <UniqueIdentifier>{B2C3D4E5-F6A7-5432-A987-EDCBA9876543}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\UI">
+      <UniqueIdentifier>{C3D4E5F6-A7B8-6543-BA98-DCBA98765432}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx;hm;inl;inc;xsd</Extensions>
+    </Filter>
+    <Filter Include="Header Files\Core">
+      <UniqueIdentifier>{D4E5F6A7-B8C9-7654-CB98-CBA987654321}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Hooks">
+      <UniqueIdentifier>{E5F6A7B8-C9DA-8765-DC98-BA9876543210}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\UI">
+      <UniqueIdentifier>{F6A7B8C9-DAEB-9876-ED98-A98765432109}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Utils">
+      <UniqueIdentifier>{A7B8C9DA-EBFC-A987-FE98-987654321098}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="External">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+    </Filter>
+    <Filter Include="External\ImGui">
+      <UniqueIdentifier>{B8C9DAEB-FCAD-BA98-AF98-876543210987}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="External\MinHook">
+      <UniqueIdentifier>{DAEBFCAD-BEFC-DC98-CB98-654321098765}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="External\MinHook\HDE">
+      <UniqueIdentifier>{EBFCADBE-FCDA-ED98-DC98-543210987654}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Resource Files">
+      <UniqueIdentifier>{C9DAEBFC-ADBE-CB98-BA98-765432109876}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  
+  <!-- Source Files -->
+  <ItemGroup>
+    <ClCompile Include="src\core\Application.cpp">
+      <Filter>Source Files\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="src\hooks\DirectXHooks.cpp">
+      <Filter>Source Files\Hooks</Filter>
+    </ClCompile>
+    <ClCompile Include="external\imgui\imgui.cpp">
+      <Filter>External\ImGui</Filter>
+    </ClCompile>
+    <ClCompile Include="external\imgui\imgui_draw.cpp">
+      <Filter>External\ImGui</Filter>
+    </ClCompile>
+    <ClCompile Include="external\imgui\imgui_impl_dx9.cpp">
+      <Filter>External\ImGui</Filter>
+    </ClCompile>
+    <ClCompile Include="external\imgui\imgui_tables.cpp">
+      <Filter>External\ImGui</Filter>
+    </ClCompile>
+    <ClCompile Include="external\imgui\imgui_widgets.cpp">
+      <Filter>External\ImGui</Filter>
+    </ClCompile>
+    <ClCompile Include="external\minhook\buffer.c">
+      <Filter>External\MinHook</Filter>
+    </ClCompile>
+    <ClCompile Include="external\minhook\hook.c">
+      <Filter>External\MinHook</Filter>
+    </ClCompile>
+    <ClCompile Include="external\minhook\trampoline.c">
+      <Filter>External\MinHook</Filter>
+    </ClCompile>
+    <ClCompile Include="external\minhook\hde\hde32.c">
+      <Filter>External\MinHook\HDE</Filter>
+    </ClCompile>
+    <ClCompile Include="external\minhook\hde\hde64.c">
+      <Filter>External\MinHook\HDE</Filter>
+    </ClCompile>
+  </ItemGroup>
+  
+  <!-- Header Files -->
+  <ItemGroup>
+    <ClInclude Include="include\core\Application.h">
+      <Filter>Header Files\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="include\core\Config.h">
+      <Filter>Header Files\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="include\core\Logger.h">
+      <Filter>Header Files\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="include\hooks\DirectXHooks.h">
+      <Filter>Header Files\Hooks</Filter>
+    </ClInclude>
+    <ClInclude Include="include\ui\OverlayRenderer.h">
+      <Filter>Header Files\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="include\utils\PatternScanner.h">
+      <Filter>Header Files\Utils</Filter>
+    </ClInclude>
+    <ClInclude Include="include\utils\MinHook.h">
+      <Filter>Header Files\Utils</Filter>
+    </ClInclude>
+    <ClInclude Include="external\imgui\imconfig.h">
+      <Filter>External\ImGui</Filter>
+    </ClInclude>
+    <ClInclude Include="external\imgui\imgui.h">
+      <Filter>External\ImGui</Filter>
+    </ClInclude>
+    <ClInclude Include="external\imgui\imgui_impl_dx9.h">
+      <Filter>External\ImGui</Filter>
+    </ClInclude>
+    <ClInclude Include="external\imgui\imgui_internal.h">
+      <Filter>External\ImGui</Filter>
+    </ClInclude>
+    <ClInclude Include="external\minhook\MinHook.h">
+      <Filter>External\MinHook</Filter>
+    </ClInclude>
+    <ClInclude Include="external\minhook\buffer.h">
+      <Filter>External\MinHook</Filter>
+    </ClInclude>
+    <ClInclude Include="external\minhook\trampoline.h">
+      <Filter>External\MinHook</Filter>
+    </ClInclude>
+    <ClInclude Include="external\minhook\hde\hde32.h">
+      <Filter>External\MinHook\HDE</Filter>
+    </ClInclude>
+    <ClInclude Include="external\minhook\hde\hde64.h">
+      <Filter>External\MinHook\HDE</Filter>
+    </ClInclude>
+    <ClInclude Include="external\minhook\hde\pstdint.h">
+      <Filter>External\MinHook\HDE</Filter>
+    </ClInclude>
+    <ClInclude Include="external\minhook\hde\table32.h">
+      <Filter>External\MinHook\HDE</Filter>
+    </ClInclude>
+    <ClInclude Include="external\minhook\hde\table64.h">
+      <Filter>External\MinHook\HDE</Filter>
+    </ClInclude>
+  </ItemGroup>
+  
+  <!-- Resource Files -->
+  <ItemGroup>
+    <None Include="LICENSE">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="README.md">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="TF2SteamOverlay.def">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include=".gitignore">
+      <Filter>Resource Files</Filter>
+    </None>
+  </ItemGroup>
+</Project>

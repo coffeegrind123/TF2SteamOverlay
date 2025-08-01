@@ -1,0 +1,9 @@
+EXPORTS
+; Main initialization function
+TF2SteamOverlay_Initialize
+
+; Logging functions
+DebugLog
+
+; OBS integration
+SendCleanFrameToOBS
