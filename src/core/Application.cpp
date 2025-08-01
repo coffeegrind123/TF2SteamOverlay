@@ -435,16 +435,7 @@ void STDMETHODCALLTYPE TF2SteamOverlay_Initialize() {
     
     // Find function storage locations using pattern scanning
     uintptr_t* presentStorage = SteamOverlay::FindFunctionStorage(Patterns::PRESENT_STORAGE, "Present");
-    if (!presentStorage) {
-        // Try alternative pattern
-        presentStorage = SteamOverlay::FindFunctionStorage(Patterns::PRESENT_STORAGE_ALT1, "Present (Alt)");
-    }
-    
     uintptr_t* resetStorage = SteamOverlay::FindFunctionStorage(Patterns::RESET_STORAGE, "Reset");
-    if (!resetStorage) {
-        // Try alternative pattern
-        resetStorage = SteamOverlay::FindFunctionStorage(Patterns::RESET_STORAGE_ALT1, "Reset (Alt)");
-    }
     
     if (!presentStorage) {
         DebugLog("ERROR: Could not locate Present function storage via pattern scanning\n");

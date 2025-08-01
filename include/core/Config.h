@@ -52,20 +52,11 @@ namespace TF2Overlay {
      * @brief Pattern signatures for Steam overlay function locations
      */
     namespace Patterns {
-        // Steam overlay patterns (to be determined via Ghidra analysis)
-        constexpr const char* PRESENT_STORAGE_PRIMARY = "48 8B 05 ? ? ? ? 48 85 C0 74 ? FF D0";
-        constexpr const char* PRESENT_STORAGE_FALLBACK = "FF 15 ? ? ? ? 89 44 24 ? 85 C0";
+        // Steam overlay patterns
         constexpr const char* PRESENT_STORAGE = "48 8B 05 ? ? ? ? 48 85 C0 74 ? FF D0";
-        constexpr const char* PRESENT_STORAGE_ALT1 = "FF 15 ? ? ? ? 89 44 24 ? 85 C0";
-        
-        constexpr const char* RESET_STORAGE_PRIMARY = "48 8B 05 ? ? ? ? 48 85 C0 74 ? FF D0";
-        constexpr const char* RESET_STORAGE_FALLBACK = "FF 15 ? ? ? ? 89 44 24 ? 85 C0";
         constexpr const char* RESET_STORAGE = "48 8B 05 ? ? ? ? 48 85 C0 74 ? FF D0";
-        constexpr const char* RESET_STORAGE_ALT1 = "FF 15 ? ? ? ? 89 44 24 ? 85 C0";
         
         // OBS patterns
-        constexpr const char* OBS_REAL_PRESENT_PRIMARY = "48 89 5C 24 ? 57 48 83 EC ? 48 8B DA";
-        constexpr const char* OBS_REAL_PRESENT_FALLBACK = "48 8B 05 ? ? ? ? 48 85 C0 75 ?";
         constexpr const char* OBS_REAL_PRESENT = "48 89 5C 24 ? 57 48 83 EC ? 48 8B DA";
         
         // Steam overlay hook installation patterns
