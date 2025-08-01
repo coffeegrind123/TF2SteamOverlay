@@ -140,7 +140,7 @@ HRESULT STDMETHODCALLTYPE hooks::user_present(IDirect3DDevice9* thisptr, const R
             GameWindow::SetOriginalProc(originalProc);
 
             // Initialize ImGui for DirectX 9
-            if (ImGui_ImplDX9_Init(gameWindow, thisptr)) {
+            if (ImGui_ImplDX9_Init(thisptr)) {
                 DebugLog("ImGui DirectX 9 initialization successful\n");
                 initialized = true;
                 

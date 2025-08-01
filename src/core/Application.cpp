@@ -52,7 +52,7 @@ namespace {
 /**
  * @brief Debug logging system
  */
-namespace Logging {
+namespace DebugLogging {
     static FILE* g_logFile = nullptr;
     
     /**
@@ -91,7 +91,7 @@ void DebugLog(const char* format, ...) {
     va_list args;
     
     // Initialize logging if not done already
-    Logging::Initialize();
+    DebugLogging::Initialize();
     
     // Print to console
     va_start(args, format);
@@ -117,7 +117,7 @@ void DebugLog(const char* format, ...) {
 /**
  * @brief OBS streaming bypass system
  */
-namespace OBS {
+namespace OBSBypass {
     // State variables
     static bool g_detected = false;
     static bool g_streamProofActive = false;
@@ -255,7 +255,7 @@ namespace OBS {
 void SendCleanFrameToOBS(IDirect3DDevice9* device, const RECT* pSourceRect, 
                          const RECT* pDestRect, HWND hDestWindowOverride, 
                          const RGNDATA* pDirtyRegion) {
-    OBS::SendCleanFrame(device, pSourceRect, pDestRect, hDestWindowOverride, pDirtyRegion);
+    OBSBypass::SendCleanFrame(device, pSourceRect, pDestRect, hDestWindowOverride, pDirtyRegion);
 }
 
 /**
@@ -415,7 +415,7 @@ void STDMETHODCALLTYPE TF2SteamOverlay_Initialize() {
     Sleep(Config::INITIALIZATION_DELAY_MS);
     
     // Initialize OBS bypass system
-    OBS::Initialize();
+    OBSBypass::Initialize();
     
     // Verify Steam overlay module is loaded
     HMODULE overlayModule = GetModuleHandleA(Config::OVERLAY_DLL_NAME);
@@ -494,13 +494,13 @@ BOOL WINAPI DllMain(HINSTANCE dll_instance, DWORD call_reason, LPVOID reserved) 
         
         // Start initialization on separate thread to avoid blocking DLL load
         CreateThread(nullptr, 0, 
-                    reinterpret_cast<LPTHREAD_START_ROUTINE>(gameoverlayrenderer_imgui_dx9_init), 
+                    reinterpret_cast<LPTHREAD_START_ROUTINE>(TF2SteamOverlay_Initialize), 
                     nullptr, 0, nullptr);
         break;
         
     case DLL_PROCESS_DETACH:
         DebugLog("=== TF2 Steam Overlay Hook DLL Unloading ===\n");
-        Logging::Cleanup();
+        DebugLogging::Cleanup();
         break;
     }
 
