@@ -2,6 +2,10 @@
 
 A professional Steam overlay renderer for Team Fortress 2 with ImGui integration and OBS streaming support.
 
+## Security Notice
+
+**This is a defensive security research tool for understanding overlay hooking techniques. Use responsibly and only for legitimate purposes.**
+
 ## Features
 
 - **64-bit Steam Overlay Hooking**: Direct integration with Steam's overlay system
@@ -48,15 +52,21 @@ TF2SteamOverlay/
 
 ## Configuration
 
-The overlay system uses pattern scanning to locate Steam overlay functions. Patterns are defined in `include/core/Config.h` and can be updated as needed:
+The overlay system uses pattern scanning to locate Steam overlay functions. Patterns are defined in `include/core/Config.h` and updated for Steam's new hooking architecture (2025):
 
 ```cpp
 namespace Patterns {
-    constexpr const char* PRESENT_STORAGE_PRIMARY = "48 8B 05 ? ? ? ? 48 85 C0 74 ? FF D0";
-    constexpr const char* RESET_STORAGE_PRIMARY = "48 8B 05 ? ? ? ? 48 85 C0 74 ? FF D0";
-    // Additional patterns for different Steam versions...
+    // Updated patterns for Steam's FUN_1800899e0 hooking system
+    constexpr const char* PRESENT_STORAGE = "48 8B ? 88 00 00 00 E8";
+    constexpr const char* RESET_STORAGE = "48 8B ? 80 00 00 00 E8";
 }
 ```
+
+### Pattern Evolution
+
+- **Legacy patterns** (pre-2025): Direct function pointer access
+- **Current patterns** (2025+): Hook registration function calls with offset parameters
+- **Detection method**: Pattern scanning + LEA instruction extraction for actual function addresses
 
 ## Usage
 
@@ -88,9 +98,10 @@ Debug logs are written to:
 Use Ghidra or similar tools to analyze `gameoverlayrenderer64.dll`:
 
 1. Load the DLL in Ghidra
-2. Locate Present/Reset function storage locations
-3. Generate byte patterns for the storage access instructions
-4. Update patterns in `Config.h`
+2. Search for offset values `80 00 00 00` and `88 00 00 00` in memory
+3. Locate MOV + CALL instruction sequences that load these offsets
+4. Extract LEA instructions that load the actual Steam function addresses
+5. Update patterns in `Config.h` following the format: `48 8B ? [offset] 00 00 00 E8`
 
 ### Adding Features
 
@@ -140,5 +151,10 @@ MIT License - see [LICENSE](LICENSE) file for details.
 
 ## Version History
 
+- **v2.1.0** (2025-08-01): Updated for Steam's new hooking architecture
+  - Fixed compatibility with current Steam builds
+  - Simplified pattern detection using working patterns only
+  - Improved ImGui initialization and crash prevention
+  - MinHook integration for robust function hooking
 - **v2.0.0**: Complete rewrite with professional architecture
 - **v1.x**: Legacy versions (deprecated)

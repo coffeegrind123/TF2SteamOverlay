@@ -123,14 +123,21 @@ HRESULT STDMETHODCALLTYPE hooks::user_present(IDirect3DDevice9* thisptr, const R
     }
 
     // One-time initialization when Present is first called
-    if (!initialized) {
+    if (!initialized && thisptr) {
         DebugLog("Setting up ImGui rendering system...\n");
+        
+        // Validate D3D device
+        HRESULT deviceState = thisptr->TestCooperativeLevel();
+        if (deviceState != D3D_OK) {
+            DebugLog("D3D device not ready, skipping initialization (state: 0x%08X)\n", deviceState);
+            return hooks::original_present(thisptr, src, dest, wnd_override, dirty_region);
+        }
         
         // Find the game window
         EnumWindows(GameWindow::FindWindowCallback, GetCurrentProcessId());
         HWND gameWindow = GameWindow::GetHandle();
 
-        if (gameWindow) {
+        if (gameWindow && IsWindow(gameWindow)) {
             DebugLog("Game window found: 0x%p\n", gameWindow);
             
             // Install custom window procedure to handle input
@@ -139,18 +146,22 @@ HRESULT STDMETHODCALLTYPE hooks::user_present(IDirect3DDevice9* thisptr, const R
             );
             GameWindow::SetOriginalProc(originalProc);
 
+            // Initialize ImGui context and backends
+            IMGUI_CHECKVERSION();
+            ImGui::CreateContext();
+            
+            // Configure ImGui settings before backend initialization
+            ImGuiIO& io = ImGui::GetIO();
+            io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
+            io.IniFilename = nullptr;  // Disable .ini file
+            
             // Initialize ImGui backends
-            ImGui_ImplWin32_Init(gameWindow);
-            if (ImGui_ImplDX9_Init(thisptr)) {
-                DebugLog("ImGui DirectX 9 and Win32 initialization successful\n");
+            if (ImGui_ImplWin32_Init(gameWindow) && ImGui_ImplDX9_Init(thisptr)) {
+                DebugLog("ImGui context and backends initialization successful\n");
                 initialized = true;
-                
-                // Configure ImGui settings
-                ImGuiIO& io = ImGui::GetIO();
-                io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
-                io.IniFilename = nullptr;  // Disable .ini file
             } else {
-                DebugLog("ERROR: ImGui DirectX 9 initialization failed\n");
+                DebugLog("ERROR: ImGui initialization failed\n");
+                ImGui::DestroyContext();
             }
         } else {
             DebugLog("WARNING: Could not locate game window for input handling\n");
@@ -174,9 +185,21 @@ HRESULT STDMETHODCALLTYPE hooks::user_present(IDirect3DDevice9* thisptr, const R
 
         // Render overlay if visible
         if (overlayVisible) {
-            ImGui_ImplDX9_NewFrame();
-            hooks::draw_interface();
-            ImGui::Render();
+            try {
+                ImGui_ImplDX9_NewFrame();
+                ImGui_ImplWin32_NewFrame();
+                ImGui::NewFrame();
+                
+                hooks::draw_interface();
+                
+                ImGui::EndFrame();
+                ImGui::Render();
+                ImGui_ImplDX9_RenderDrawData(ImGui::GetDrawData());
+            }
+            catch (...) {
+                DebugLog("Exception in ImGui rendering - disabling overlay\n");
+                overlayVisible = false;
+            }
         }
     }
     

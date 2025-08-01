@@ -33,6 +33,7 @@
 #include "hooks/DirectXHooks.h"
 #include "ui/OverlayRenderer.h"
 #include "utils/PatternScanner.h"
+#include "MinHook.h"
 
 #include <windows.h>
 #include <psapi.h>
@@ -278,10 +279,10 @@ FORCEINLINE void hooks::draw_interface() {
         ImGui::Separator();
         
         // OBS streaming status
-        if (OBS::IsStreamProofActive()) {
+        if (OBSBypass::IsStreamProofActive()) {
             ImGui::TextColored(ImVec4(0.0f, 1.0f, 0.0f, 1.0f), "✓ OBS Stream-Proof: ACTIVE");
             ImGui::TextWrapped("Streams will show clean gameplay while you see the overlay.");
-        } else if (OBS::IsDetected()) {
+        } else if (OBSBypass::IsDetected()) {
             ImGui::TextColored(ImVec4(1.0f, 1.0f, 0.0f, 1.0f), "⚠ OBS Detected: Stream-Proof INACTIVE");
             ImGui::TextWrapped("OBS is running but stream-proof failed to initialize.");
         } else {
@@ -306,7 +307,7 @@ FORCEINLINE void hooks::draw_interface() {
         
         ImGui::Text("FPS: %.0f", ImGui::GetIO().Framerate);
         
-        if (OBS::IsStreamProofActive()) {
+        if (OBSBypass::IsStreamProofActive()) {
             ImGui::TextColored(ImVec4(0.0f, 1.0f, 0.0f, 1.0f), "STREAM SAFE");
         }
     }
@@ -317,34 +318,87 @@ FORCEINLINE void hooks::draw_interface() {
  * @brief Steam overlay hook system
  */
 namespace SteamOverlay {
+    // Forward declaration
+    uintptr_t ExtractSteamFunctionFromPattern(uintptr_t patternAddr, const char* patternName);
     /**
-     * @brief Find function storage location using pattern scanning
+     * @brief Find Steam DirectX function using the working pattern
      * @param pattern Pattern to search for
-     * @param patternName Name of pattern for logging
-     * @return Pointer to function storage location, or nullptr if not found
+     * @param patternName Name for logging
+     * @return Address of Steam DirectX function, or 0 if not found
      */
-    uintptr_t* FindFunctionStorage(const char* pattern, const char* patternName) {
+    uintptr_t FindSteamFunction(const char* pattern, const char* patternName) {
         uintptr_t patternAddr = FindPattern(Config::OVERLAY_DLL_NAME, pattern);
-        if (!patternAddr) {
-            DebugLog("Pattern '%s' not found\n", patternName);
-            return nullptr;
+        if (patternAddr) {
+            DebugLog("Found %s pattern at: 0x%p\n", patternName, reinterpret_cast<void*>(patternAddr));
+            return ExtractSteamFunctionFromPattern(patternAddr, patternName);
         }
         
-        DebugLog("Found %s pattern at: 0x%p\n", patternName, reinterpret_cast<void*>(patternAddr));
-        
-        // Extract pointer from pattern (this may need adjustment based on actual patterns)
-        // For now, assume the pattern directly points to the storage location
-        return reinterpret_cast<uintptr_t*>(patternAddr);
+        DebugLog("Pattern '%s' not found\n", patternName);
+        return 0;
     }
     
     /**
-     * @brief Wait for Steam to populate function storage with retry logic
-     * @param storagePtr Pointer to function storage location
-     * @param functionName Name of function for logging
-     * @return true if valid function pointer was found
+     * @brief Extract Steam DirectX function address from a found pattern
+     * @param patternAddr Address where pattern was found
+     * @param patternName Name for logging
+     * @return Address of Steam DirectX function, or 0 if not found
      */
-    bool WaitForFunctionPointer(uintptr_t* storagePtr, const char* functionName) {
-        if (!storagePtr) return false;
+    uintptr_t ExtractSteamFunctionFromPattern(uintptr_t patternAddr, const char* patternName) {
+        DebugLog("Extracting Steam function from pattern at: 0x%p\n", reinterpret_cast<void*>(patternAddr));
+        
+        // The pattern finds the call to FUN_1800899e0, but we need the Steam DirectX function
+        // which is passed as the second parameter. Look backwards for the LEA instruction
+        // that loads the function address.
+        
+        // Look for LEA param_2,[FUN_xxxxxxxx] instruction before our pattern
+        // Based on analysis, this is exactly 7 bytes before: 48 8D 15 [4-byte relative offset]
+        uint8_t* leaAddr = reinterpret_cast<uint8_t*>(patternAddr - 7);
+        
+        // Verify LEA param_2 instruction: 48 8D 15
+        if (leaAddr[0] == 0x48 && leaAddr[1] == 0x8D && leaAddr[2] == 0x15) {
+            // Extract relative offset from LEA instruction
+            int32_t relativeOffset = *reinterpret_cast<int32_t*>(leaAddr + 3);
+            uintptr_t steamFunction = reinterpret_cast<uintptr_t>(leaAddr + 7) + relativeOffset;
+            
+            DebugLog("Found LEA instruction at offset -7 from pattern\n");
+            DebugLog("Extracted %s Steam function: 0x%p (LEA offset: 0x%X)\n", 
+                    patternName, reinterpret_cast<void*>(steamFunction), relativeOffset);
+            
+            return steamFunction;
+        }
+        
+        // Fallback: search in a small range if exact offset doesn't work
+        DebugLog("LEA not found at expected offset -7, searching nearby...\n");
+        for (int offset = -15; offset <= -3; offset++) {
+            uint8_t* searchAddr = reinterpret_cast<uint8_t*>(patternAddr + offset);
+            
+            if (searchAddr[0] == 0x48 && searchAddr[1] == 0x8D && searchAddr[2] == 0x15) {
+                int32_t relativeOffset = *reinterpret_cast<int32_t*>(searchAddr + 3);
+                uintptr_t steamFunction = reinterpret_cast<uintptr_t>(searchAddr + 7) + relativeOffset;
+                
+                DebugLog("Found LEA instruction at offset %d from pattern\n", offset);
+                DebugLog("Extracted %s Steam function: 0x%p (LEA offset: 0x%X)\n", 
+                        patternName, reinterpret_cast<void*>(steamFunction), relativeOffset);
+                
+                return steamFunction;
+            }
+        }
+        
+        DebugLog("Could not find LEA instruction for %s Steam function\n", patternName);
+        return 0;
+    }
+    
+    /**
+     * @brief Validate Steam function address
+     * @param functionAddr Address of function to validate
+     * @param functionName Name of function for logging
+     * @return true if function address is valid
+     */
+    bool ValidateSteamFunction(uintptr_t functionAddr, const char* functionName) {
+        if (!functionAddr) {
+            DebugLog("Invalid %s function address: null\n", functionName);
+            return false;
+        }
         
         HMODULE overlayModule = GetModuleHandleA(Config::OVERLAY_DLL_NAME);
         if (!overlayModule) return false;
@@ -356,48 +410,68 @@ namespace SteamOverlay {
         
         uintptr_t moduleBase = reinterpret_cast<uintptr_t>(overlayModule);
         
-        for (int attempt = 0; attempt < Config::MAX_RETRY_ATTEMPTS; attempt++) {
-            DebugLog("Checking %s storage, attempt %d/%d: 0x%p\n", 
-                    functionName, attempt + 1, Config::MAX_RETRY_ATTEMPTS, 
-                    reinterpret_cast<void*>(*storagePtr));
-            
-            if (*storagePtr != 0) {
-                // Validate pointer points to executable memory outside overlay module
-                if (OBSBypass::IsValidExecutablePointer(*storagePtr, moduleBase, moduleInfo.SizeOfImage)) {
-                    DebugLog("Found valid %s function: 0x%p\n", functionName, reinterpret_cast<void*>(*storagePtr));
-                    return true;
-                }
-            }
-            
-            if (attempt < Config::MAX_RETRY_ATTEMPTS - 1) {
-                Sleep(Config::RETRY_DELAY_MS);
-            }
+        // Validate function is within Steam overlay module
+        if (functionAddr < moduleBase || functionAddr >= moduleBase + moduleInfo.SizeOfImage) {
+            DebugLog("Warning: %s function 0x%p is outside Steam overlay module\n", 
+                    functionName, reinterpret_cast<void*>(functionAddr));
         }
         
-        DebugLog("Failed to find valid %s function after %d attempts\n", functionName, Config::MAX_RETRY_ATTEMPTS);
-        return false;
-    }
-    
-    /**
-     * @brief Hook a function by patching its storage location
-     * @param storagePtr Pointer to function storage location
-     * @param hookFunction Pointer to hook function
-     * @param functionName Name of function for logging
-     * @return true if hook was successful
-     */
-    bool HookFunction(uintptr_t* storagePtr, void* hookFunction, const char* functionName) {
-        if (!storagePtr || !hookFunction) return false;
-        
-        DWORD oldProtect;
-        if (!VirtualProtect(storagePtr, sizeof(void*), PAGE_READWRITE, &oldProtect)) {
-            DebugLog("Failed to change memory protection for %s hook\n", functionName);
+        // Validate memory is executable
+        MEMORY_BASIC_INFORMATION mbi;
+        if (!VirtualQuery(reinterpret_cast<void*>(functionAddr), &mbi, sizeof(mbi))) {
+            DebugLog("Failed to query memory for %s function\n", functionName);
             return false;
         }
         
-        *storagePtr = reinterpret_cast<uintptr_t>(hookFunction);
-        VirtualProtect(storagePtr, sizeof(void*), oldProtect, &oldProtect);
+        if (!(mbi.Protect & (PAGE_EXECUTE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE))) {
+            DebugLog("%s function at 0x%p is not executable (protect: 0x%X)\n", 
+                    functionName, reinterpret_cast<void*>(functionAddr), mbi.Protect);
+            return false;
+        }
         
-        DebugLog("%s hook installed successfully\n", functionName);
+        DebugLog("Validated %s function: 0x%p\n", functionName, reinterpret_cast<void*>(functionAddr));
+        return true;
+    }
+    
+    /**
+     * @brief Hook a Steam function using MinHook
+     * @param targetFunction Address of function to hook
+     * @param hookFunction Pointer to hook function
+     * @param originalFunction Pointer to store original function
+     * @param functionName Name of function for logging
+     * @return true if hook was successful
+     */
+    bool HookSteamFunction(uintptr_t targetFunction, void* hookFunction, void** originalFunction, const char* functionName) {
+        if (!targetFunction || !hookFunction) return false;
+        
+        // Initialize MinHook if not already done
+        static bool minHookInitialized = false;
+        if (!minHookInitialized) {
+            if (MH_Initialize() != MH_OK) {
+                DebugLog("Failed to initialize MinHook\n");
+                return false;
+            }
+            minHookInitialized = true;
+            DebugLog("MinHook initialized successfully\n");
+        }
+        
+        // Create hook
+        MH_STATUS status = MH_CreateHook(reinterpret_cast<void*>(targetFunction), hookFunction, originalFunction);
+        if (status != MH_OK) {
+            DebugLog("Failed to create %s hook: %s\n", functionName, MH_StatusToString(status));
+            return false;
+        }
+        
+        // Enable hook
+        status = MH_EnableHook(reinterpret_cast<void*>(targetFunction));
+        if (status != MH_OK) {
+            DebugLog("Failed to enable %s hook: %s\n", functionName, MH_StatusToString(status));
+            MH_RemoveHook(reinterpret_cast<void*>(targetFunction));
+            return false;
+        }
+        
+        DebugLog("%s hook installed successfully (target: 0x%p, hook: 0x%p, original: 0x%p)\n", 
+                functionName, reinterpret_cast<void*>(targetFunction), hookFunction, *originalFunction);
         return true;
     }
 }
@@ -433,45 +507,43 @@ void STDMETHODCALLTYPE TF2SteamOverlay_Initialize() {
     DebugLog("Steam overlay module loaded: 0x%p (size: 0x%X)\n", 
              moduleInfo.lpBaseOfDll, moduleInfo.SizeOfImage);
     
-    // Find function storage locations using pattern scanning
-    uintptr_t* presentStorage = SteamOverlay::FindFunctionStorage(Patterns::PRESENT_STORAGE, "Present");
-    uintptr_t* resetStorage = SteamOverlay::FindFunctionStorage(Patterns::RESET_STORAGE, "Reset");
+    // Extract Steam function addresses using verified working patterns
+    DebugLog("Extracting Steam function addresses from call patterns...\n");
+    uintptr_t presentFunction = SteamOverlay::FindSteamFunction(Patterns::PRESENT_STORAGE, "Present");
+    uintptr_t resetFunction = SteamOverlay::FindSteamFunction(Patterns::RESET_STORAGE, "Reset");
     
-    if (!presentStorage) {
-        DebugLog("ERROR: Could not locate Present function storage via pattern scanning\n");
+    // Validate found functions
+    if (!presentFunction || !SteamOverlay::ValidateSteamFunction(presentFunction, "Present")) {
+        DebugLog("ERROR: Could not locate valid Present function\n");
         return;
     }
     
-    // Wait for Steam to populate function pointers
-    bool presentReady = SteamOverlay::WaitForFunctionPointer(presentStorage, "Present");
-    bool resetReady = SteamOverlay::WaitForFunctionPointer(resetStorage, "Reset");
+    bool resetReady = resetFunction && SteamOverlay::ValidateSteamFunction(resetFunction, "Reset");
     
-    if (!presentReady) {
-        DebugLog("ERROR: Present function not ready for hooking\n");
-        return;
-    }
-    
-    // Store original function pointers
-    hooks::original_present = reinterpret_cast<decltype(hooks::original_present)>(*presentStorage);
+    DebugLog("Target Present function: 0x%p\n", reinterpret_cast<void*>(presentFunction));
     if (resetReady) {
-        hooks::original_reset = reinterpret_cast<decltype(hooks::original_reset)>(*resetStorage);
+        DebugLog("Target Reset function: 0x%p\n", reinterpret_cast<void*>(resetFunction));
     }
     
-    DebugLog("Original Present: 0x%p\n", hooks::original_present);
-    if (resetReady) {
-        DebugLog("Original Reset: 0x%p\n", hooks::original_reset);
-    }
-    
-    // Install hooks
-    if (!SteamOverlay::HookFunction(presentStorage, &hooks::user_present, "Present")) {
+    // Install hooks using MinHook
+    if (!SteamOverlay::HookSteamFunction(presentFunction, &hooks::user_present, 
+                                        reinterpret_cast<void**>(&hooks::original_present), "Present")) {
         DebugLog("ERROR: Failed to install Present hook\n");
         return;
     }
     
     if (resetReady) {
-        if (!SteamOverlay::HookFunction(resetStorage, &hooks::user_reset, "Reset")) {
+        if (!SteamOverlay::HookSteamFunction(resetFunction, &hooks::user_reset, 
+                                           reinterpret_cast<void**>(&hooks::original_reset), "Reset")) {
             DebugLog("WARNING: Failed to install Reset hook (non-critical)\n");
         }
+    }
+    
+    DebugLog("Hooked Present: 0x%p -> 0x%p (original: 0x%p)\n", 
+            reinterpret_cast<void*>(presentFunction), &hooks::user_present, hooks::original_present);
+    if (resetReady) {
+        DebugLog("Hooked Reset: 0x%p -> 0x%p (original: 0x%p)\n", 
+                reinterpret_cast<void*>(resetFunction), &hooks::user_reset, hooks::original_reset);
     }
     
     DebugLog("=== TF2 Steam Overlay Hook Initialization Complete ===\n");
@@ -525,11 +597,11 @@ namespace TF2Overlay {
         }
 
         bool IsDetected() {
-            return OBSBypass::g_detected;
+            return OBSBypass::IsDetected();
         }
 
         bool IsStreamProofActive() {
-            return OBSBypass::g_streamProofActive;
+            return OBSBypass::IsStreamProofActive();
         }
     }
 }

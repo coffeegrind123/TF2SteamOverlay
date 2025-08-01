@@ -52,15 +52,28 @@ namespace TF2Overlay {
      * @brief Pattern signatures for Steam overlay function locations
      */
     namespace Patterns {
-        // Steam overlay patterns
-        constexpr const char* PRESENT_STORAGE = "48 8B 05 ? ? ? ? 48 85 C0 74 ? FF D0";
-        constexpr const char* RESET_STORAGE = "48 8B 05 ? ? ? ? 48 85 C0 74 ? FF D0";
+        // Updated Steam overlay patterns for new hooking architecture (2025)
+        // These are the working patterns verified on current Steam builds
+        constexpr const char* PRESENT_STORAGE = "48 8B ? 88 00 00 00 E8";
+        constexpr const char* RESET_STORAGE = "48 8B ? 80 00 00 00 E8";
+        
+        // Direct function patterns for new approach (based on Ghidra analysis)
+        // These patterns are more specific to avoid false matches
+        
+        // Alternative approach: Look for the actual function addresses via exports or symbols
+        // Since direct pattern matching of function bodies is unreliable, we'll focus on
+        // the call patterns that reference these functions with their specific offsets
+        constexpr const char* STEAM_PRESENT_FUNCTION = nullptr; // Will use call pattern extraction
+        constexpr const char* STEAM_RESET_FUNCTION = nullptr;   // Will use call pattern extraction
+        
+        // Hook registration function pattern
+        constexpr const char* HOOK_REGISTRATION_FUNCTION = "48 89 5C 24 ? 48 89 74 24 ? 57 48 83 EC ? 48 8B FA 48 8B F1";
         
         // OBS patterns
         constexpr const char* OBS_REAL_PRESENT = "48 89 5C 24 ? 57 48 83 EC ? 48 8B DA";
         
         // Steam overlay hook installation patterns
-        constexpr const char* HOOK_INSTALL_POINT = "48 89 05 ? ? ? ? 48 85 C0";
+        constexpr const char* HOOK_INSTALL_POINT = "48 89 ? ? ? ? ? 48 8B ? ? ? ? ? 48 89 ? ? ? ? ? 48 8B ? FF ? ? ? ? ?";
         constexpr const char* HOOK_VERIFY_PATTERN = "48 8B 05 ? ? ? ? FF D0";
     }
 
