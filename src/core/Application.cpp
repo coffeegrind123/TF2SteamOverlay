@@ -485,6 +485,7 @@ void STDMETHODCALLTYPE TF2SteamOverlay_Initialize() {
  * @return TRUE if successful, FALSE otherwise
  */
 BOOL WINAPI DllMain(HINSTANCE dll_instance, DWORD call_reason, LPVOID reserved) {
+    UNREFERENCED_PARAMETER(reserved);
     DisableThreadLibraryCalls(dll_instance);
 
     switch (call_reason) {
@@ -505,4 +506,30 @@ BOOL WINAPI DllMain(HINSTANCE dll_instance, DWORD call_reason, LPVOID reserved) 
     }
 
     return TRUE;
+}
+
+/**
+ * @brief Implementation of TF2Overlay::OBS namespace functions
+ */
+namespace TF2Overlay {
+    namespace OBS {
+        void Initialize() {
+            OBSBypass::Initialize();
+        }
+
+        void SendCleanFrame(IDirect3DDevice9* device, const RECT* pSourceRect, 
+                           const RECT* pDestRect, HWND hDestWindowOverride, 
+                           const RGNDATA* pDirtyRegion) {
+            // Implementation handled by external SendCleanFrameToOBS function
+            SendCleanFrameToOBS(device, pSourceRect, pDestRect, hDestWindowOverride, pDirtyRegion);
+        }
+
+        bool IsDetected() {
+            return OBSBypass::g_detected;
+        }
+
+        bool IsStreamProofActive() {
+            return OBSBypass::g_streamProofActive;
+        }
+    }
 }

@@ -13,7 +13,7 @@
 #include <cstdio>
 
 // External ImGui window procedure handler
-extern IMGUI_API LRESULT ImGui_ImplDX9_WndProcHandler(HWND, UINT, WPARAM, LPARAM);
+extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 // External functions from renderer.cc
 extern void SendCleanFrameToOBS(IDirect3DDevice9* device, const RECT* pSourceRect, 
@@ -92,7 +92,7 @@ LRESULT STDMETHODCALLTYPE hooks::user_wndproc(HWND window, UINT message_type, WP
     // Let ImGui handle input first (only when overlay is active)
     static bool overlayActive = true;
     if (overlayActive) {
-        if (ImGui_ImplDX9_WndProcHandler(window, message_type, w_param, l_param)) {
+        if (ImGui_ImplWin32_WndProcHandler(window, message_type, w_param, l_param)) {
             return 0;  // ImGui handled the message
         }
     }
@@ -139,9 +139,10 @@ HRESULT STDMETHODCALLTYPE hooks::user_present(IDirect3DDevice9* thisptr, const R
             );
             GameWindow::SetOriginalProc(originalProc);
 
-            // Initialize ImGui for DirectX 9
+            // Initialize ImGui backends
+            ImGui_ImplWin32_Init(gameWindow);
             if (ImGui_ImplDX9_Init(thisptr)) {
-                DebugLog("ImGui DirectX 9 initialization successful\n");
+                DebugLog("ImGui DirectX 9 and Win32 initialization successful\n");
                 initialized = true;
                 
                 // Configure ImGui settings
