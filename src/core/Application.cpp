@@ -99,11 +99,11 @@ void DebugLog(const char* format, ...) {
     va_end(args);
     
     // Print to log file
-    if (Logging::g_logFile) {
+    if (DebugLogging::g_logFile) {
         va_start(args, format);
-        vfprintf(Logging::g_logFile, format, args);
+        vfprintf(DebugLogging::g_logFile, format, args);
         va_end(args);
-        fflush(Logging::g_logFile);
+        fflush(DebugLogging::g_logFile);
     }
     
     // Output to debug console for development
@@ -363,7 +363,7 @@ namespace SteamOverlay {
             
             if (*storagePtr != 0) {
                 // Validate pointer points to executable memory outside overlay module
-                if (OBS::IsValidExecutablePointer(*storagePtr, moduleBase, moduleInfo.SizeOfImage)) {
+                if (OBSBypass::IsValidExecutablePointer(*storagePtr, moduleBase, moduleInfo.SizeOfImage)) {
                     DebugLog("Found valid %s function: 0x%p\n", functionName, reinterpret_cast<void*>(*storagePtr));
                     return true;
                 }
